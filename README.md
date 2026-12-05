@@ -91,20 +91,20 @@ and just works.
 
 <!-- FINDINGS:START -->
 
-Across **29 quarterly cross-sections** (2019-09-30 to 2026-09-30), a median of **81 software companies** each, median R² **0.28**:
+Across **29 quarterly cross-sections** (2019-09-30 to 2026-09-30), a median of **80 software companies** each, median R² **0.27**:
 
 - Equal weighting of growth and margin — what the Rule of 40 assumes — is **rejected at the 5% level in 6 of 29 quarters**.
 - Across the whole history, a point of revenue growth priced at a median of **1.2x a point of FCF margin**.
-- As of 2026-09-30: growth **4.63**, margin **2.17**, ratio **2.1x**, R² 0.42 on 98 companies.
+- As of 2026-09-30: growth **4.51**, margin **2.12**, ratio **2.1x**, R² 0.40 on 97 companies.
 
 | Period | Growth | FCF margin | Growth costs | Median EV/revenue |
 |---|---:|---:|---:|---:|
 | Pre-pandemic (to 2019) | 2.56 | 1.84 | 1.4x | 6.2x |
 | 2020-2021 (zero rates) | 2.93 | 0.80 | 3.3x | 10.4x |
-| 2022-2023 (repricing) | 1.32 | 1.03 | 1.1x | 4.9x |
-| 2024-now | 2.69 | 1.91 | 1.0x | 4.3x |
+| 2022-2023 (repricing) | 1.31 | 1.01 | 1.1x | 4.9x |
+| 2024-now | 2.63 | 1.93 | 1.0x | 4.4x |
 
-<sub>Generated from the build of 2026-12-04 by `tools/update_readme.py` — do not edit by hand.</sub>
+<sub>Generated from the build of 2026-12-05 by `tools/update_readme.py` — do not edit by hand.</sub>
 
 <!-- FINDINGS:END -->
 
