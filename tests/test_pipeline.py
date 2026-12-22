@@ -46,6 +46,7 @@ def make_facts(
     ocf_margin: float = 0.20,
     shares: float = 1e8,
     tag_switch_at: int = 12,
+    sbc_margin: float | None = None,
 ) -> dict:
     """A filer's history, in the shape `companyfacts` actually returns.
 
@@ -58,6 +59,7 @@ def make_facts(
     rev_old: list[dict] = []
     rev_new: list[dict] = []
     ocf: list[dict] = []
+    sbc: list[dict] = []
     cash: list[dict] = []
     share_facts: list[dict] = []
 
@@ -81,6 +83,14 @@ def make_facts(
                     "val": round(ytd), "filed": filed.isoformat(),
                     "form": "10-K" if q == 3 else "10-Q"})
 
+        if sbc_margin is not None:
+            # Stock comp sits in the cash flow statement, so it is cumulative
+            # from the start of the fiscal year just like operating cash flow.
+            ytd_sbc = value * sbc_margin if q == 0 else ytd_sbc + value * sbc_margin
+            sbc.append({"start": dt.date(year, 1, 1).isoformat(), "end": end.isoformat(),
+                        "val": round(ytd_sbc), "filed": filed.isoformat(),
+                        "form": "10-K" if q == 3 else "10-Q"})
+
         cash.append({"end": end.isoformat(), "val": round(value * 2),
                      "filed": filed.isoformat(), "form": "10-Q"})
         share_facts.append({"end": end.isoformat(), "val": shares,
@@ -92,6 +102,7 @@ def make_facts(
                 old_tag: _usd(rev_old),
                 new_tag: _usd(rev_new),
                 "NetCashProvidedByUsedInOperatingActivities": _usd(ocf),
+                **({"ShareBasedCompensation": _usd(sbc)} if sbc else {}),
                 "GrossProfit": _usd([
                     {**e, "val": round(e["val"] * 0.78)} for e in (rev_old + rev_new)
                 ]),
@@ -124,6 +135,63 @@ def test_cash_flow_is_not_counted_four_times() -> None:
     f = fundamentals.build(1)
     m = f["fcf_margin"].dropna()
     assert abs(m.median() - 0.20) < 0.01, m.median()
+
+
+def test_stock_comp_margin_is_net_of_stock_comp_and_not_cumulative() -> None:
+    """OCF margin 20% and stock comp 8% of revenue by construction, both reported
+    year-to-date. The adjusted margin must come out at 12%, not 12% times three."""
+    fundamentals.edgar = _FakeEdgar({1: make_facts(ocf_margin=0.20, sbc_margin=0.08)})
+    f = fundamentals.build(1)
+    assert abs(f["sbc_margin"].dropna().median() - 0.08) < 0.005, f["sbc_margin"].median()
+    assert abs(f["fcf_margin_sbc"].dropna().median() - 0.12) < 0.01, f["fcf_margin_sbc"].median()
+    # The conventional margin is untouched by the new column.
+    assert abs(f["fcf_margin"].dropna().median() - 0.20) < 0.01
+
+
+def test_company_reporting_no_stock_comp_is_left_out_not_zeroed() -> None:
+    """Calling a margin 'after stock comp' when none was reported would be false.
+    The adjusted columns must be NaN so the company drops out of that fit."""
+    fundamentals.edgar = _FakeEdgar({1: make_facts(ocf_margin=0.20)})
+    f = fundamentals.build(1)
+    assert f["ltm_sbc"].isna().all() and f["fcf_margin_sbc"].isna().all()
+    assert f["fcf_margin"].notna().any()
+
+
+def test_adjusted_fit_attaches_to_members_and_skips_missing_companies() -> None:
+    rng = np.random.default_rng(11)
+    cos = [Co(i, f"CO{i}") for i in range(1, 81)]
+    facts = {
+        c.cik: make_facts(
+            q_revenue=float(rng.uniform(40e6, 900e6)),
+            growth_per_q=float(rng.uniform(0.0, 0.10)),
+            ocf_margin=float(rng.uniform(0.0, 0.35)),
+            # Every fifth company reports no stock comp at all.
+            sbc_margin=None if c.cik % 5 == 0 else float(rng.uniform(0.02, 0.18)),
+        )
+        for c in cos
+    }
+    fundamentals.edgar = _FakeEdgar(facts)
+    funds = {c.cik: fundamentals.build(c.cik) for c in cos}
+    dates = pd.date_range("2016-01-01", "2023-12-31", freq="B")
+    prices = pd.DataFrame(
+        {c.ticker: 30 * np.exp(np.cumsum(rng.normal(0, 0.01, len(dates)))) for c in cos},
+        index=dates,
+    )
+    p = panel.build(cos, funds, prices)
+    coefs, members = model.fit_all(p)
+    coefs_sbc, members_sbc = model.fit_all(p, "fcf_margin_sbc")
+    assert not coefs_sbc.empty
+    assert (coefs_sbc["n"] <= coefs.loc[coefs_sbc.index, "n"]).all()
+    tickers_missing = {f"CO{i}" for i in range(5, 81, 5)}
+    assert not (set(members_sbc["ticker"]) & tickers_missing), "no-SBC company entered the fit"
+
+    both = model.attach_sbc(members, members_sbc)
+    assert len(both) == len(members), "merge changed the row count"
+    assert both.loc[both["ticker"].isin(tickers_missing), "premium_sbc"].isna().all()
+    assert both["premium_sbc"].notna().any()
+    # Net of stock comp is never a higher margin than the conventional one.
+    ok = both.dropna(subset=["fcf_margin_sbc"])
+    assert (ok["fcf_margin_sbc"] <= ok["fcf_margin"] + 1e-9).all()
 
 
 def test_nothing_enters_a_cross_section_before_it_was_filed() -> None:

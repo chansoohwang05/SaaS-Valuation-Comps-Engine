@@ -243,6 +243,7 @@ footer a { color: var(--text-secondary); }
         <th data-k="ev_revenue">EV/Rev</th>
         <th data-k="fair_ev_revenue" class="hide-sm">Fair</th>
         <th data-k="premium">Premium</th>
+        <th data-k="premium_sbc" class="hide-sm" title="Premium when the model is refit on free cash flow margin net of stock-based compensation">After stock comp</th>
       </tr></thead>
       <tbody id="rows"></tbody>
     </table>
@@ -253,10 +254,12 @@ footer a { color: var(--text-secondary); }
     <h2>What this is not</h2>
     <p class="note">A residual is not a valuation. A company trading above the line may
       be growing into it, may have a mix the model cannot see, or may simply be expensive;
-      the model has three variables and the market has more. Free cash flow margin is
-      measured after stock-based compensation is added back in operating cash flow, which
-      flatters software companies specifically — the number is standard, and standard is
-      not the same as right. Coefficients are estimated on one quarter of data each, so a
+      the model has three variables and the market has more. The headline free cash flow
+      margin is measured with stock-based compensation added back in operating cash flow,
+      which flatters software companies specifically — the number is standard, and standard
+      is not the same as right. The "after stock comp" column refits the model on margin net
+      of stock comp so the two can be compared; companies that report no stock comp are left
+      out of that fit. Coefficients are estimated on one quarter of data each, so a
       single quarter's estimate is noisy; the count of quarters rejecting equal weighting
       matters more than any one of them. Nothing here is investment advice.</p>
   </section>
@@ -545,6 +548,8 @@ function table() {
       <td class="hide-sm">${mult(c.fair_ev_revenue)}</td>
       <td><span class="prem"><i class="bar" style="width:${w}px;background:${col}"></i>
         <span class="${cls}">${p >= 0 ? "+" : ""}${Math.round(p * 100)}%</span></span></td>
+      <td class="hide-sm">${c.premium_sbc == null ? "—"
+        : `<span class="${c.premium_sbc >= 0 ? "up" : "down"}">${c.premium_sbc >= 0 ? "+" : ""}${Math.round(c.premium_sbc * 100)}%</span>`}</td>
     </tr>`;
   }).join("");
   for (const tr of $("rows").children) tr.onclick = () => openCompany(tr.dataset.t);
@@ -578,7 +583,11 @@ async function openCompany(ticker) {
     `Trades at <b>${mult(L.ev_revenue)}</b> revenue. Its growth of ${pct(L.growth, 0)} and
      FCF margin of ${pct(L.fcf_margin, 0)}, at its size, imply <b>${mult(L.fair_ev_revenue)}</b>
      — so it sits <b>${Math.abs(Math.round(L.premium * 100))}% ${dir}</b> the line its own
-     fundamentals draw. Its Rule of 40 score is ${Math.round(L.rule_of_40)}.`;
+     fundamentals draw. Its Rule of 40 score is ${Math.round(L.rule_of_40)}.` +
+    (L.premium_sbc == null ? "" :
+      ` Net of stock-based compensation (${pct(L.sbc_margin, 0)} of revenue), its FCF margin is
+       ${pct(L.fcf_margin_sbc, 0)} and it sits <b>${Math.abs(Math.round(L.premium_sbc * 100))}%
+       ${L.premium_sbc >= 0 ? "above" : "below"}</b> the line refit on that margin.`);
 
   lineChart($("chart-co"), {
     series: [
@@ -595,6 +604,8 @@ async function openCompany(ticker) {
     ["LTM FCF", money(L.ltm_fcf)],
     ["Revenue growth", pct(L.growth, 1)],
     ["FCF margin", pct(L.fcf_margin, 1)],
+    ["Stock comp (% of revenue)", L.sbc_margin == null ? "—" : pct(L.sbc_margin, 1)],
+    ["FCF margin after stock comp", L.fcf_margin_sbc == null ? "—" : pct(L.fcf_margin_sbc, 1)],
     ["Gross margin", pct(L.gross_margin, 0)],
     ["Net debt", money(L.net_debt)],
     ["EV / revenue", mult(L.ev_revenue, 2)]

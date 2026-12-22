@@ -52,6 +52,25 @@ def render(doc: dict) -> str:
                 f"| {era} | {v['b_growth']:.2f} | {v['b_margin']:.2f} | "
                 f"{ratio(v['ratio'])} | {v['median_ev_revenue']:.1f}x |"
             )
+    a = s.get("after_stock_comp")
+    if a:
+        ar, at = a["rule40_rejected_quarters"], a["rule40_tested_quarters"]
+        AL = a["latest"]
+        lines += [
+            "",
+            "**After stock-based compensation.** The same model refit on free cash flow "
+            "net of stock comp (companies that report none are left out of this fit, "
+            f"about {1 - a.get('median_coverage', 1):.0%} of the panel in a typical quarter):",
+            "",
+            f"- Equal weighting is rejected in **{ar} of {at} quarters**, against "
+            f"{rej} of {tested} on the conventional margin.",
+            f"- Average growth-to-margin coefficient ratio: "
+            f"**{ratio(a['average_growth_margin_ratio'])}**, against "
+            f"{ratio(s['average_growth_margin_ratio'])}.",
+            f"- As of {AL['date']}: growth **{AL['b_growth']:.2f}**, margin "
+            f"**{AL['b_margin']:.2f}**, ratio **{ratio(AL['ratio'])}**, "
+            f"R² {AL['r2']:.2f} on {AL['n']} companies.",
+        ]
     lines += ["", f"<sub>Generated from the build of {meta['generated_at'][:10]} "
                   f"by `tools/update_readme.py` — do not edit by hand.</sub>"]
     return "\n".join(lines)

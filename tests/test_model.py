@@ -89,6 +89,24 @@ def test_pipeline_recovers_the_planted_pricing() -> None:
     assert fit["rule_of_40_test"]["significant"] is True
 
 
+def test_margin_column_is_swappable_and_recovers_its_own_pricing() -> None:
+    """Price the multiple off a *different* margin series, then fit with that
+    column named. The default fit must not see it; the named fit must."""
+    rng = np.random.default_rng(21)
+    cs = _cross_section(rng, 3.0, 0.0, n=3000)
+    # Planted truth: the market pays 2.0 per point of the adjusted margin.
+    adj = cs["fcf_margin"] - rng.uniform(0.02, 0.25, len(cs))
+    log_mult = 1.0 + 3.0 * cs["rev_growth"] + 2.0 * adj - 0.10 * cs["log_revenue"] \
+        + rng.normal(scale=0.30, size=len(cs))
+    cs = cs.assign(fcf_margin_sbc=adj, log_ev_revenue=log_mult, ev_revenue=np.exp(log_mult))
+    fit = model.fit_quarter(cs, "fcf_margin_sbc")
+    assert abs(fit["b_growth"] - 3.0) < 0.15, fit["b_growth"]
+    assert abs(fit["b_margin"] - 2.0) < 0.15, fit["b_margin"]
+    # The default spec (unadjusted margin) is a different, worse-fitting model.
+    base = model.fit_quarter(cs)
+    assert base["r2"] < fit["r2"], (base["r2"], fit["r2"])
+
+
 def test_equality_test_has_the_right_error_rates() -> None:
     """A single significant quarter proves nothing — at a 5% threshold, one
     cross-section in twenty rejects by chance. What must hold is the rate:

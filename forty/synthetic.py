@@ -74,6 +74,10 @@ def build(n_companies: int = 160, seed: int = 42) -> tuple[pd.DataFrame, list]:
             + quality
             + rng.normal(0, 0.32, n_companies)
         )
+        # Stock comp as a share of revenue, persistent per company. Generated
+        # after the multiple, so the planted pricing above stays the truth about
+        # the reported margin and the adjusted fit is an honest second look.
+        sbc = np.clip(0.04 + 0.12 * (base_growth / 0.55) + rng.normal(0, 0.015, n_companies), 0.0, 0.35)
         mult = np.exp(log_mult)
         revenue = np.exp(size)
         ev = mult * revenue
@@ -97,6 +101,9 @@ def build(n_companies: int = 160, seed: int = 42) -> tuple[pd.DataFrame, list]:
                     "rev_growth": float(growth[i]),
                     "fcf_margin": float(margin[i]),
                     "gross_margin": 0.75,
+                    "ltm_sbc": float(sbc[i] * revenue[i]),
+                    "sbc_margin": float(sbc[i]),
+                    "fcf_margin_sbc": float(margin[i] - sbc[i]),
                     "ev_revenue": float(mult[i]),
                     "as_reported_quarter": d - pd.Timedelta(days=91),
                     "known_from": d - pd.Timedelta(days=40),
@@ -106,6 +113,7 @@ def build(n_companies: int = 160, seed: int = 42) -> tuple[pd.DataFrame, list]:
 
     panel = pd.DataFrame(rows)
     panel["rule_of_40"] = (panel["rev_growth"] + panel["fcf_margin"]) * 100
+    panel["rule_of_40_sbc"] = (panel["rev_growth"] + panel["fcf_margin_sbc"]) * 100
     panel["log_ev_revenue"] = np.log(panel["ev_revenue"])
     panel["log_revenue"] = np.log(panel["ltm_revenue"])
     return panel.sort_values(["date", "ticker"]).reset_index(drop=True), companies

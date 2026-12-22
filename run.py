@@ -146,6 +146,18 @@ def main() -> int:
         return 1
     summary = model.summarise(coefs)
 
+    # The same model refit on FCF margin net of stock-based compensation. The
+    # headline fit above stays as the Rule of 40 is conventionally computed; this
+    # is the second look at what changes when the margin is the one an owner of
+    # the shares actually keeps.
+    coefs_sbc, members_sbc = model.fit_all(pnl, "fcf_margin_sbc")
+    members = model.attach_sbc(members, members_sbc)
+    if not coefs_sbc.empty:
+        summary["after_stock_comp"] = model.summarise(coefs_sbc)
+        summary["after_stock_comp"]["median_coverage"] = float(
+            pnl.groupby("date")["fcf_margin_sbc"].apply(lambda s: s.notna().mean()).median()
+        )
+
     meta = {
         "title": "Forty",
         "subtitle": "A point of growth was worth 2.4 points of margin in 2021 and "
@@ -161,7 +173,7 @@ def main() -> int:
             "winsorised_at": config.WINSOR,
         },
     }
-    stats = export.write(coefs, members, summary, meta)
+    stats = export.write(coefs, members, summary, meta, coefs_sbc)
 
     print("=" * 64)
     rej, tested = summary["rule40_rejected_quarters"], summary["rule40_tested_quarters"]
@@ -181,6 +193,17 @@ def main() -> int:
             print(f"  {era:<26} growth {v['b_growth']:>5.2f}  "
                   f"margin {v['b_margin']:>5.2f}  ratio {r:>6}  "
                   f"median multiple {v['median_ev_revenue']:.1f}x")
+    sbc = summary.get("after_stock_comp")
+    if sbc:
+        print()
+        print("After stock-based compensation (FCF margin net of stock comp):")
+        sr, st = sbc["rule40_rejected_quarters"], sbc["rule40_tested_quarters"]
+        print(f"  Equal weighting rejected in {sr} of {st} quarters "
+              f"({sbc['median_coverage']:.0%} of companies report stock comp)")
+        L = sbc["latest"]
+        r = f"{L['ratio']:.1f}x" if L["ratio"] else "n/a"
+        print(f"  Latest ({L['date']}): growth {L['b_growth']:.2f}  margin "
+              f"{L['b_margin']:.2f}  ratio {r}  R2 {L['r2']:.2f}  n={L['n']}")
     print()
     print(f"index  {stats['index_kb']:.0f} KB")
     print(f"shards {stats['shards']} files, {stats['shard_mb']:.1f} MB")

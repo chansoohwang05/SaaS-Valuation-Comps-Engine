@@ -229,9 +229,11 @@ def build(
 
     Columns
     -------
-    ltm_revenue, ltm_fcf, ltm_gross_profit : trailing twelve months, USD
+    ltm_revenue, ltm_fcf, ltm_gross_profit, ltm_sbc : trailing twelve months, USD
     rev_growth : LTM revenue over LTM revenue four quarters earlier
     fcf_margin, gross_margin : fractions of LTM revenue
+    sbc_margin, fcf_margin_sbc : stock comp, and FCF less stock comp, as
+        fractions of LTM revenue (NaN when the company reports no stock comp)
     cash, debt, shares : latest instant values
     shares_basis : splits after this date are not reflected in `shares`
     known_from : the date every number in the row had been filed
@@ -254,6 +256,7 @@ def build(
     ocf_q = _quarterly(_duration_facts(facts, config.OCF_TAGS))
     capex_q = _quarterly(_duration_facts(facts, config.CAPEX_TAGS))
     gp_q = _quarterly(_duration_facts(facts, config.GROSS_PROFIT_TAGS))
+    sbc_q = _quarterly(_duration_facts(facts, config.SBC_TAGS))
     if gp_q.empty:
         cor_q = _quarterly(_duration_facts(facts, config.COST_OF_REVENUE_TAGS))
         if not cor_q.empty:
@@ -269,6 +272,7 @@ def build(
     ocf = _ltm(ocf_q)
     capex = _ltm(capex_q)
     gp = _ltm(gp_q)
+    sbc = _ltm(sbc_q)
 
     df = pd.DataFrame(index=rev.index)
     df["ltm_revenue"] = rev["ltm"]
@@ -279,9 +283,14 @@ def build(
     df["ltm_capex"] = capex["ltm"].reindex(df.index).abs() if not capex.empty else np.nan
     df["ltm_fcf"] = df["ltm_ocf"] - df["ltm_capex"].fillna(0.0)
     df["ltm_gross_profit"] = gp["ltm"].reindex(df.index) if not gp.empty else np.nan
+    # Stock-based compensation is a cash flow statement add-back, so it is
+    # cumulative like OCF and is differenced and summed the same way. A company
+    # that never reports it gets NaN, not zero: calling its margin "after
+    # stock comp" would be false, so it is left out of that fit instead.
+    df["ltm_sbc"] = sbc["ltm"].reindex(df.index).abs() if not sbc.empty else np.nan
 
     filed_cols = [rev["filed"]]
-    for series in (ocf, capex, gp):
+    for series in (ocf, capex, gp, sbc):
         if not series.empty:
             filed_cols.append(series["filed"].reindex(df.index))
     df["known_from"] = pd.concat(filed_cols, axis=1).max(axis=1)
@@ -298,6 +307,9 @@ def build(
     with np.errstate(divide="ignore", invalid="ignore"):
         df["fcf_margin"] = df["ltm_fcf"] / df["ltm_revenue"]
         df["gross_margin"] = df["ltm_gross_profit"] / df["ltm_revenue"]
+        # Free cash flow less stock-based compensation, as a share of revenue.
+        df["sbc_margin"] = df["ltm_sbc"] / df["ltm_revenue"]
+        df["fcf_margin_sbc"] = (df["ltm_fcf"] - df["ltm_sbc"]) / df["ltm_revenue"]
 
     cash_f = _instant_facts(facts, config.CASH_TAGS)
     sti_f = _instant_facts(facts, config.SHORT_INVESTMENT_TAGS)

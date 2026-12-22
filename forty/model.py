@@ -45,6 +45,16 @@ from . import config, panel as panel_mod
 FEATURES = ["rev_growth", "fcf_margin", "log_revenue"]
 
 
+def features(margin_col: str = "fcf_margin") -> list[str]:
+    """The regressors, with the margin column swappable.
+
+    The default is FCF margin as the Rule of 40 conventionally computes it, with
+    stock-based compensation added back. Passing "fcf_margin_sbc" refits the same
+    model on FCF net of stock comp, which is what a holder of the shares keeps.
+    """
+    return ["rev_growth", margin_col, "log_revenue"]
+
+
 def ols_hc1(y: np.ndarray, X: np.ndarray) -> dict:
     """Least squares with heteroskedasticity-consistent (HC1) covariance.
 
@@ -105,9 +115,10 @@ def _equality_test(fit: dict, i: int, j: int) -> dict:
     }
 
 
-def fit_quarter(cs: pd.DataFrame) -> dict | None:
+def fit_quarter(cs: pd.DataFrame, margin_col: str = "fcf_margin") -> dict | None:
     """One cross-section: every company in the universe on a single date."""
-    d = cs.dropna(subset=["log_ev_revenue"] + FEATURES).copy()
+    feats = features(margin_col)
+    d = cs.dropna(subset=["log_ev_revenue"] + feats).copy()
     if len(d) < config.MIN_PANEL_N:
         return None
 
@@ -115,11 +126,11 @@ def fit_quarter(cs: pd.DataFrame) -> dict | None:
     # the log transform itself; clipping it as well would attenuate exactly the
     # coefficients being estimated, and it does so by a measurable amount —
     # `tests/test_model.py` demonstrates the bias.
-    for col in ["rev_growth", "fcf_margin"]:
+    for col in ["rev_growth", margin_col]:
         d[col] = panel_mod.winsorize(d[col])
 
     y = d["log_ev_revenue"].to_numpy(float)
-    X = np.column_stack([np.ones(len(d))] + [d[f].to_numpy(float) for f in FEATURES])
+    X = np.column_stack([np.ones(len(d))] + [d[f].to_numpy(float) for f in feats])
     fit = ols_hc1(y, X)
 
     b = fit["beta"]
@@ -164,11 +175,18 @@ def fit_quarter(cs: pd.DataFrame) -> dict | None:
     }
 
 
-def fit_all(panel: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Fit every quarter. Returns (coefficient history, per-company residuals)."""
+def fit_all(
+    panel: pd.DataFrame, margin_col: str = "fcf_margin"
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Fit every quarter. Returns (coefficient history, per-company residuals).
+
+    `margin_col` picks the margin definition; see `features`.
+    """
     coefs, members = [], []
+    if margin_col not in panel.columns:
+        return pd.DataFrame(), pd.DataFrame()
     for date, cs in panel.groupby("date", sort=True):
-        fit = fit_quarter(cs)
+        fit = fit_quarter(cs, margin_col)
         if fit is None:
             continue
         members.append(fit.pop("companies"))
@@ -185,6 +203,42 @@ def fit_all(panel: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
         pd.DataFrame(coefs).set_index("date").sort_index(),
         pd.concat(members).sort_values(["date", "ticker"]),
     )
+
+
+def attach_sbc(members: pd.DataFrame, members_sbc: pd.DataFrame) -> pd.DataFrame:
+    """Add the stock-comp-adjusted fit to each company-quarter.
+
+    Companies with no reported stock comp are absent from the adjusted fit, and
+    get NaN in these columns rather than a premium computed from a margin that
+    was never adjusted.
+    """
+    cols = ["date", "ticker", "fair_ev_revenue", "premium"]
+    if members_sbc.empty:
+        out = members.copy()
+        for c in ("fcf_margin_sbc", "fair_ev_revenue_sbc", "premium_sbc"):
+            out[c] = np.nan
+        return out
+    adj = members_sbc[cols + ["fcf_margin_sbc"]].rename(
+        columns={
+            "fair_ev_revenue": "fair_ev_revenue_sbc",
+            "premium": "premium_sbc",
+            "fcf_margin_sbc": "fcf_margin_sbc",
+        }
+    )
+    base = members.drop(columns=["fcf_margin_sbc"], errors="ignore")
+    return base.merge(adj, on=["date", "ticker"], how="left")
+
+
+def compare_margin_definitions(coefs: pd.DataFrame, coefs_sbc: pd.DataFrame) -> dict:
+    """The same headline statistics under both margin definitions, side by side,
+    on the quarters where both were fitted."""
+    if coefs.empty or coefs_sbc.empty:
+        return {}
+    common = coefs.index.intersection(coefs_sbc.index)
+    if len(common) == 0:
+        return {}
+    base, adj = summarise(coefs.loc[common]), summarise(coefs_sbc.loc[common])
+    return {"as_reported": base, "after_stock_comp": adj, "quarters_compared": int(len(common))}
 
 
 def summarise(coefs: pd.DataFrame) -> dict:

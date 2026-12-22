@@ -79,6 +79,15 @@ months. This adds back stock-based compensation, which flatters software
 companies specifically. It is how the Rule of 40 is conventionally computed, and
 the object here is to test the rule as used — but see the limits in the README.
 
+**Free cash flow after stock comp.** A second margin, `fcf_margin_sbc`, is LTM
+free cash flow minus LTM stock-based compensation, over LTM revenue. Stock comp is
+read from the cash flow statement (`ShareBasedCompensation`, falling back to
+`AllocatedShareBasedCompensationExpense`), where it is cumulative year-to-date like
+operating cash flow, so it goes through the same differencing and LTM window. A
+company that reports no stock comp gets a missing value, not zero: labelling its
+margin "after stock comp" would be false, so it is left out of the second fit. The
+regression is otherwise identical, and `run.py` fits both and publishes both.
+
 **Enterprise value.** Price times the share count disclosed on the most recent
 filing cover page published by that date, plus net debt from the most recent
 balance sheet published by that date. Vendor market-cap history applies *today's*
@@ -149,8 +158,11 @@ the whole sector and reporting it as stock-specific.
 Stated so a reader can attack the result on its merits:
 
 - **A different FCF definition.** Subtracting stock-based compensation rather
-  than adding it back would lower every margin and could plausibly raise the
-  margin coefficient. This is the largest single judgement call in the project.
+  than adding it back lowers every margin and can raise the margin coefficient.
+  This was the largest single judgement call in the project, so the model is now
+  fit both ways and the results are published side by side (section 3).
+  The headline stays on the conventional definition because that is
+  the rule as used.
 - **Forward rather than trailing growth.** The market prices expectations. LTM
   growth is a proxy for them, and a consensus-estimate feed would be better — it
   is not free, which is the entire reason it is not used here.

@@ -54,6 +54,7 @@ def write(
     members: pd.DataFrame,
     summary: dict,
     meta: dict,
+    coefs_sbc: pd.DataFrame | None = None,
 ) -> dict:
     """Emit the index and one file per company. Returns size statistics."""
     for stale in config.COMPANIES.glob("*.json"):
@@ -73,6 +74,9 @@ def write(
             "growth": r.rev_growth,
             "fcf_margin": r.fcf_margin,
             "rule_of_40": r.rule_of_40,
+            "fcf_margin_sbc": getattr(r, "fcf_margin_sbc", None),
+            "fair_ev_revenue_sbc": getattr(r, "fair_ev_revenue_sbc", None),
+            "premium_sbc": getattr(r, "premium_sbc", None),
             "market_cap": r.market_cap,
             "lag_days": int(r.reporting_lag_days),
         }
@@ -96,12 +100,28 @@ def write(
         for idx, row in coefs.iterrows()
     ]
 
+    history_sbc = []
+    if coefs_sbc is not None and not coefs_sbc.empty:
+        history_sbc = [
+            {
+                "date": str(idx.date()),
+                "b_growth": row.b_growth,
+                "b_margin": row.b_margin,
+                "ratio": row.growth_margin_ratio,
+                "r2": row.r2,
+                "n": row.n,
+                "rule40_rejected": row.rule40_rejected,
+            }
+            for idx, row in coefs_sbc.iterrows()
+        ]
+
     index_kb = _write(
         config.SITE / "index.json",
         {
             "meta": meta,
             "summary": summary,
             "history": history,
+            "history_sbc": history_sbc,
             "companies": directory,
             "as_of": str(latest_date.date()),
         },
@@ -129,6 +149,11 @@ def write(
                     "fcf_margin": last["fcf_margin"],
                     "gross_margin": last["gross_margin"],
                     "rule_of_40": last["rule_of_40"],
+                    "ltm_sbc": last.get("ltm_sbc"),
+                    "sbc_margin": last.get("sbc_margin"),
+                    "fcf_margin_sbc": last.get("fcf_margin_sbc"),
+                    "fair_ev_revenue_sbc": last.get("fair_ev_revenue_sbc"),
+                    "premium_sbc": last.get("premium_sbc"),
                     "ev_revenue": last["ev_revenue"],
                     "fair_ev_revenue": last["fair_ev_revenue"],
                     "premium": last["premium"],
@@ -142,8 +167,10 @@ def write(
                         "ev_revenue": r.ev_revenue,
                         "fair": r.fair_ev_revenue,
                         "premium": r.premium,
+                        "premium_sbc": getattr(r, "premium_sbc", None),
                         "growth": r.rev_growth,
                         "fcf_margin": r.fcf_margin,
+                        "fcf_margin_sbc": getattr(r, "fcf_margin_sbc", None),
                         "revenue": r.ltm_revenue,
                     }
                     for r in g.itertuples()

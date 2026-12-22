@@ -22,6 +22,15 @@ import pandas as pd
 from . import config, prices as px
 
 
+def _num(v) -> float:
+    """A finite float, or NaN. Optional columns arrive as None or NaN."""
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return float("nan")
+    return f if np.isfinite(f) else float("nan")
+
+
 def quarter_ends(start: str, end: pd.Timestamp) -> list[pd.Timestamp]:
     return list(pd.date_range(start=start, end=end, freq="QE"))
 
@@ -94,6 +103,9 @@ def build(
                     if np.isfinite(row["fcf_margin"])
                     else np.nan,
                     "gross_margin": float(gm),
+                    "ltm_sbc": _num(row.get("ltm_sbc")),
+                    "sbc_margin": _num(row.get("sbc_margin")),
+                    "fcf_margin_sbc": _num(row.get("fcf_margin_sbc")),
                     "ev_revenue": ev / revenue,
                     "as_reported_quarter": row.name,
                     "known_from": row["known_from"],
@@ -106,6 +118,7 @@ def build(
         return panel
 
     panel["rule_of_40"] = (panel["rev_growth"] + panel["fcf_margin"]) * 100
+    panel["rule_of_40_sbc"] = (panel["rev_growth"] + panel["fcf_margin_sbc"]) * 100
     panel["log_ev_revenue"] = np.log(panel["ev_revenue"])
     panel["log_revenue"] = np.log(panel["ltm_revenue"])
     return panel.sort_values(["date", "ticker"]).reset_index(drop=True)

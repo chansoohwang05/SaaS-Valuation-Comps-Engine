@@ -186,8 +186,11 @@ an answer about it. Nothing here is investment advice.
 **Free cash flow flatters software.** Operating cash flow adds back stock-based
 compensation, which for a software company can be 20-30% of revenue and is a real
 cost to shareholders. The Rule of 40 is conventionally computed this way, so the
-model computes it this way to test the rule as used — but the FCF margins here are
-not the margins a cash-basis owner would experience.
+headline fit computes it this way to test the rule as used. The model is also refit
+on FCF margin net of stock comp (the "after stock comp" findings and column), which
+is closer to what an owner of the shares keeps. Companies that report no stock-based
+compensation are left out of that second fit, not treated as zero, so its sample is
+smaller than the headline one.
 
 **Each quarter is fit on one quarter of data.** A median of about 80 companies, so the
 individual estimates are noisy and a single quarter's ratio should not be quoted

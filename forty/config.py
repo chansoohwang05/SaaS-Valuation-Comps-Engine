@@ -100,6 +100,13 @@ CAPEX_TAGS = [
     "PaymentsToAcquirePropertyPlantAndEquipment",
     "PaymentsToAcquireProductiveAssets",
 ]
+# Stock-based compensation, as the cash flow statement adds it back to reach
+# operating cash flow. Subtracting it gives a margin closer to what a holder of
+# the shares keeps. The first tag with data for a period wins.
+SBC_TAGS = [
+    "ShareBasedCompensation",
+    "AllocatedShareBasedCompensationExpense",
+]
 CASH_TAGS = [
     "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
     "CashAndCashEquivalentsAtCarryingValue",
