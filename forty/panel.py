@@ -30,6 +30,7 @@ def build(
     companies: list,
     funds: dict[int, pd.DataFrame],
     prices: pd.DataFrame,
+    splits: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """The panel: company x quarter, with everything the model reads."""
     dates = quarter_ends(config.HISTORY_START, prices.index.max())
@@ -55,6 +56,10 @@ def build(
             shares = row.get("shares")
             if shares is None or not np.isfinite(shares) or shares <= 0:
                 continue
+            # Same split basis as the price, which is adjusted to today.
+            shares = float(shares) * px.split_factor(
+                splits, c.ticker, row["shares_basis"]
+            )
 
             revenue = float(row["ltm_revenue"])
             if revenue < config.MIN_LTM_REVENUE:

@@ -203,6 +203,20 @@ def _latest_as_of(instants: dict[str, dict], when: pd.Timestamp) -> float | None
     return float(best) if best is not None else None
 
 
+def _share_basis(instants: dict[str, dict], when: pd.Timestamp) -> pd.Timestamp:
+    """The date whose split basis the share count `_latest_as_of` returns is on.
+
+    A cover-page count is as of the date it names. A balance-sheet count is
+    restated for any split that happens before the statements are filed.
+    """
+    known = [e for e, r in instants.items() if pd.Timestamp(r["filed"]) <= when]
+    if not known:
+        return pd.NaT
+    end = max(known, key=pd.Timestamp)
+    rec = instants[end]
+    return pd.Timestamp(end if rec["tag"].startswith("dei:") else rec["filed"])
+
+
 def build(
     cik: int,
     *,
@@ -219,6 +233,7 @@ def build(
     rev_growth : LTM revenue over LTM revenue four quarters earlier
     fcf_margin, gross_margin : fractions of LTM revenue
     cash, debt, shares : latest instant values
+    shares_basis : splits after this date are not reflected in `shares`
     known_from : the date every number in the row had been filed
 
     `max_age_days=None` accepts any cached copy however old. Intraday refreshes
@@ -304,5 +319,6 @@ def build(
         - df[["cash", "short_investments"]].sum(axis=1, min_count=1).fillna(0.0)
     )
 
+    df["shares_basis"] = [_share_basis(share_f, ts) for ts in df["known_from"]]
     df = df.dropna(subset=["ltm_revenue", "known_from"])
     return df if len(df) else None

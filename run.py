@@ -120,7 +120,7 @@ def main() -> int:
         print(f"      {px.shape[1]}/{len(tickers)} tickers, {len(px)} trading days")
 
         print("[4/5] panel")
-        pnl = panel.build(companies, funds, px)
+        pnl = panel.build(companies, funds, px, prices.splits())
         lineage = {
             "source": "SEC EDGAR XBRL company facts + daily closes",
             "demo": False,

@@ -25,16 +25,18 @@ import pandas as pd
 from . import config
 
 CACHE = config.DATA / "prices.parquet"
+SPLITS = config.DATA / "splits.parquet"
 STOOQ = "https://stooq.com/q/d/l/?s={sym}.us&i=d"
 
 
-def _from_yfinance(tickers: list[str], start: str) -> pd.DataFrame:
+def _from_yfinance(tickers: list[str], start: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     try:
         import yfinance as yf
     except ImportError:
-        return pd.DataFrame()
+        return pd.DataFrame(), pd.DataFrame()
 
     frames: list[pd.Series] = []
+    splits: list[pd.DataFrame] = []
     for i in range(0, len(tickers), 100):
         batch = tickers[i : i + 100]
         try:
@@ -42,6 +44,7 @@ def _from_yfinance(tickers: list[str], start: str) -> pd.DataFrame:
                 batch,
                 start=start,
                 auto_adjust=False,
+                actions=True,
                 progress=False,
                 threads=True,
                 group_by="column",
@@ -58,11 +61,19 @@ def _from_yfinance(tickers: list[str], start: str) -> pd.DataFrame:
         if isinstance(close, pd.Series):
             close = close.to_frame(batch[0])
         frames.append(close)
+        if "Stock Splits" in raw:
+            ratio = raw["Stock Splits"]
+            if isinstance(ratio, pd.Series):
+                ratio = ratio.to_frame(batch[0])
+            splits.append(ratio)
         time.sleep(1.0)
 
     if not frames:
-        return pd.DataFrame()
-    return pd.concat(frames, axis=1)
+        return pd.DataFrame(), pd.DataFrame()
+    return (
+        pd.concat(frames, axis=1),
+        pd.concat(splits, axis=1) if splits else pd.DataFrame(),
+    )
 
 
 def _from_stooq(ticker: str, start: str) -> pd.Series | None:
@@ -86,14 +97,15 @@ def _from_stooq(ticker: str, start: str) -> pd.Series | None:
 def fetch(tickers: list[str], *, force: bool = False) -> pd.DataFrame:
     """Daily closes for the universe, cached to parquet between runs."""
     cached = pd.DataFrame()
-    if CACHE.exists() and not force:
+    # Prices cached without their splits cannot be used to value anything.
+    if CACHE.exists() and SPLITS.exists() and not force:
         cached = pd.read_parquet(CACHE)
         stale = (pd.Timestamp.utcnow().tz_localize(None) - cached.index.max()).days > 1
         missing = [t for t in tickers if t not in cached.columns]
         if not stale and not missing:
             return cached
 
-    fresh = _from_yfinance(tickers, config.HISTORY_START)
+    fresh, splits = _from_yfinance(tickers, config.HISTORY_START)
 
     got = set(fresh.columns) if not fresh.empty else set()
     fallback = [t for t in tickers if t not in got or fresh[t].notna().sum() < 100]
@@ -114,7 +126,28 @@ def fetch(tickers: list[str], *, force: bool = False) -> pd.DataFrame:
     if not cached.empty:
         fresh = fresh.combine_first(cached)
     fresh.to_parquet(CACHE)
+    if SPLITS.exists():
+        splits = splits.combine_first(pd.read_parquet(SPLITS))
+    splits.to_parquet(SPLITS)
     return fresh
+
+
+def splits() -> pd.DataFrame:
+    """Split ratios by ex-date and ticker, as saved by the last `fetch`."""
+    return pd.read_parquet(SPLITS) if SPLITS.exists() else pd.DataFrame()
+
+
+def split_factor(splits: pd.DataFrame | None, ticker: str, since: pd.Timestamp) -> float:
+    """How many of today's shares one share on `since` has become.
+
+    Closes from Yahoo and Stooq are restated for every later split, so a share
+    count from an old filing has to be restated the same way before the two are
+    multiplied.
+    """
+    if splits is None or ticker not in splits.columns or pd.isna(since):
+        return 1.0
+    s = splits[ticker]
+    return float(s[(s.index > since) & (s > 0)].prod())
 
 
 def as_of(prices: pd.DataFrame, ticker: str, when: pd.Timestamp) -> float | None:
