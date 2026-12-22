@@ -99,20 +99,20 @@ and just works.
 
 <!-- FINDINGS:START -->
 
-Across **29 quarterly cross-sections** (2019-09-30 to 2026-09-30), a median of **81 software companies** each, median R² **0.28**:
+Across **29 quarterly cross-sections** (2019-09-30 to 2026-09-30), a median of **79 software companies** each, median R² **0.38**:
 
-- Equal weighting of growth and margin — what the Rule of 40 assumes — is **rejected at the 5% level in 6 of 29 quarters**.
-- Across the whole history, a point of revenue growth priced at a median of **1.2x a point of FCF margin**.
-- As of 2026-09-30: growth **4.66**, margin **2.19**, ratio **2.1x**, R² 0.43 on 98 companies.
+- Equal weighting of growth and margin — what the Rule of 40 assumes — is **rejected at the 5% level in 7 of 29 quarters**.
+- Across the whole history, the average growth coefficient is **1.5x** the average FCF margin coefficient.
+- As of 2026-09-30: growth **4.00**, margin **2.78**, ratio **1.4x**, R² 0.45 on 97 companies.
 
 | Period | Growth | FCF margin | Growth costs | Median EV/revenue |
 |---|---:|---:|---:|---:|
-| Pre-pandemic (to 2019) | 2.56 | 1.84 | 1.4x | 6.2x |
-| 2020-2021 (zero rates) | 2.93 | 0.80 | 3.3x | 10.4x |
-| 2022-2023 (repricing) | 1.32 | 1.03 | 1.1x | 4.9x |
-| 2024-now | 2.65 | 1.93 | 0.9x | 4.3x |
+| Pre-pandemic (to 2019) | 1.94 | 1.51 | 1.3x | 6.5x |
+| 2020-2021 (zero rates) | 2.50 | 0.31 | 8.1x | 9.7x |
+| 2022-2023 (repricing) | 1.80 | 2.12 | 0.9x | 4.9x |
+| 2024-now | 3.08 | 2.47 | 1.2x | 4.4x |
 
-<sub>Generated from the build of 2026-12-19 by `tools/update_readme.py` — do not edit by hand.</sub>
+<sub>Generated from the build of 2026-12-22 by `tools/update_readme.py` — do not edit by hand.</sub>
 
 <!-- FINDINGS:END -->
 
