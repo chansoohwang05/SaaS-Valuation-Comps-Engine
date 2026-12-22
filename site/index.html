@@ -495,8 +495,8 @@ function draw() {
       d: L.ratio
         ? "points of margin the market would trade for one point of growth"
         : "margin coefficient not significant this quarter — no ratio reported" },
-    { k: "Median, all quarters", v: S.median_growth_margin_ratio ? S.median_growth_margin_ratio.toFixed(1) + "x" : "—",
-      d: `across ${S.quarters_fitted} quarterly cross-sections` },
+    { k: "All quarters", v: S.average_growth_margin_ratio ? S.average_growth_margin_ratio.toFixed(1) + "x" : "—",
+      d: `average growth coefficient over average margin coefficient, ${S.quarters_fitted} quarters` },
     { k: "Equal weighting rejected", v: tested ? Math.round(100 * rejected / tested) + "%" : "—",
       d: `${rejected} of ${tested} quarters, at the 5% level` },
     { k: "Companies per quarter", v: Math.round(S.median_companies_per_quarter),

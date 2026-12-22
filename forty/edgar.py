@@ -75,8 +75,11 @@ def fetch(
     """
     path = _cache_path(url)
     if path.exists() and not force:
+        # A cache-only caller cannot refetch, so an expired copy is still the
+        # best one available. Expiry is left to the next run that may.
         fresh = (
-            max_age_days is None
+            cached_only
+            or max_age_days is None
             or (time.time() - path.stat().st_mtime) < max_age_days * 86400
         )
         if fresh:

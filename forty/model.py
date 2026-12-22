@@ -193,7 +193,13 @@ def summarise(coefs: pd.DataFrame) -> dict:
         return {}
 
     rejected = coefs["rule40_rejected"].dropna()
-    ratio = coefs["growth_margin_ratio"].dropna()
+
+    def price_of_growth(sl: pd.DataFrame) -> float | None:
+        """Ratio of the average coefficients. Taking the median of quarterly
+        ratios instead drops every quarter where margin was barely priced,
+        which are the quarters most in favour of growth."""
+        margin = float(sl["b_margin"].mean())
+        return float(sl["b_growth"].mean()) / margin if margin > 0.05 else None
 
     def era(lo: str, hi: str) -> dict:
         sl = coefs.loc[lo:hi]
@@ -203,9 +209,7 @@ def summarise(coefs: pd.DataFrame) -> dict:
             "quarters": int(len(sl)),
             "b_growth": float(sl["b_growth"].mean()),
             "b_margin": float(sl["b_margin"].mean()),
-            "ratio": float(sl["growth_margin_ratio"].dropna().median())
-            if sl["growth_margin_ratio"].notna().any()
-            else None,
+            "ratio": price_of_growth(sl),
             "median_ev_revenue": float(sl["median_ev_revenue"].median()),
         }
 
@@ -217,7 +221,7 @@ def summarise(coefs: pd.DataFrame) -> dict:
         "median_r2": float(coefs["r2"].median()),
         "rule40_rejected_quarters": int(rejected.sum()),
         "rule40_tested_quarters": int(len(rejected)),
-        "median_growth_margin_ratio": float(ratio.median()) if len(ratio) else None,
+        "average_growth_margin_ratio": price_of_growth(coefs),
         "latest": {
             "date": str(coefs.index[-1].date()),
             "b_growth": float(coefs["b_growth"].iloc[-1]),

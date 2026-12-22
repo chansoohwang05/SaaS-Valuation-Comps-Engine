@@ -219,6 +219,24 @@ def _rows(df: pd.DataFrame) -> int:
     return int(len(df))
 
 
+def test_price_of_growth_keeps_quarters_that_ignore_margin() -> None:
+    coefs = pd.DataFrame(
+        {
+            "b_growth": [2.0, 2.0],
+            "b_margin": [1.0, 0.0],
+            "growth_margin_ratio": [2.0, np.nan],
+            "rule40_rejected": [False, True],
+            "median_ev_revenue": [5.0, 5.0],
+            "r2": [0.3, 0.3],
+            "n": [50, 50],
+        },
+        index=pd.to_datetime(["2021-03-31", "2021-06-30"]),
+    )
+    s = model.summarise(coefs)
+    assert s["average_growth_margin_ratio"] == 4.0
+    assert s["eras"]["2020-2021 (zero rates)"]["ratio"] == 4.0
+
+
 if __name__ == "__main__":
     failures = 0
     for name, fn in sorted(globals().items()):

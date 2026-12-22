@@ -37,8 +37,8 @@ def render(doc: dict) -> str:
         "",
         f"- Equal weighting of growth and margin — what the Rule of 40 assumes — "
         f"is **rejected at the 5% level in {rej} of {tested} quarters**.",
-        f"- Across the whole history, a point of revenue growth priced at a median "
-        f"of **{ratio(s['median_growth_margin_ratio'])} a point of FCF margin**.",
+        f"- Across the whole history, the average growth coefficient is "
+        f"**{ratio(s['average_growth_margin_ratio'])}** the average FCF margin coefficient.",
         f"- As of {L['date']}: growth **{L['b_growth']:.2f}**, margin "
         f"**{L['b_margin']:.2f}**, ratio **{ratio(L['ratio'])}**, "
         f"R² {L['r2']:.2f} on {L['n']} companies.",

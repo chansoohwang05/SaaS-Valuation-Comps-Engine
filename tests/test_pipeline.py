@@ -148,6 +148,33 @@ def test_nothing_enters_a_cross_section_before_it_was_filed() -> None:
     assert 40 <= p["reporting_lag_days"].median() <= 140, p["reporting_lag_days"].median()
 
 
+def test_stock_split_leaves_past_valuations_unchanged() -> None:
+    """A 5-for-1 split divides every earlier adjusted close by five. Market cap
+    on a past date must not move with it."""
+    fundamentals.edgar = _FakeEdgar({1: make_facts()})
+    funds = {1: fundamentals.build(1)}
+    cos = [Co(1, "CO1")]
+    dates = pd.date_range("2016-01-01", "2023-12-31", freq="B")
+    before = panel.build(cos, funds, pd.DataFrame({"CO1": 100.0}, index=dates))
+
+    splits = pd.DataFrame({"CO1": [5.0]}, index=[pd.Timestamp("2025-06-02")])
+    after = panel.build(cos, funds, pd.DataFrame({"CO1": 20.0}, index=dates), splits)
+
+    assert not before.empty
+    assert np.allclose(after["market_cap"], before["market_cap"])
+
+
+def test_balance_sheet_share_count_is_already_restated_at_filing() -> None:
+    """Cover-page counts are as of their own date; balance-sheet counts are
+    restated for splits up to the filing date, so must not be adjusted twice."""
+    rec = {"val": 1.0, "filed": "2022-05-05"}
+    when = pd.Timestamp("2022-06-30")
+    cover = {"2022-04-20": {**rec, "tag": "dei:EntityCommonStockSharesOutstanding"}}
+    sheet = {"2022-03-31": {**rec, "tag": "CommonStockSharesOutstanding"}}
+    assert fundamentals._share_basis(cover, when) == pd.Timestamp("2022-04-20")
+    assert fundamentals._share_basis(sheet, when) == pd.Timestamp("2022-05-05")
+
+
 def test_model_runs_on_a_panel_from_real_shaped_fundamentals() -> None:
     rng = np.random.default_rng(5)
     cos = [Co(i, f"CO{i}") for i in range(1, 81)]
@@ -261,6 +288,29 @@ def test_intraday_mode_never_reaches_the_network() -> None:
             assert sent == [], sent
         finally:
             real_edgar.urllib.request.urlopen = original
+            config.CACHE = cache_was
+
+
+def test_intraday_mode_reads_expired_cache() -> None:
+    """A cache-only run cannot refetch, so an entry past its age limit must
+    still be served. Returning empty broke every quote refresh between the
+    ticker directory expiring and the next full build."""
+    import gzip
+    import os
+    import tempfile
+
+    from forty import config, edgar as real_edgar
+
+    url = "https://www.sec.gov/files/expired"
+    with tempfile.TemporaryDirectory() as tmp:
+        cache_was, config.CACHE = config.CACHE, Path(tmp)
+        try:
+            path = real_edgar._cache_path(url)
+            path.write_bytes(gzip.compress(b"old"))
+            os.utime(path, (0, 0))
+            body = real_edgar.fetch(url, max_age_days=7, cached_only=True)
+            assert body == b"old", body
+        finally:
             config.CACHE = cache_was
 
 
