@@ -264,6 +264,29 @@ def test_intraday_mode_never_reaches_the_network() -> None:
             config.CACHE = cache_was
 
 
+def test_intraday_mode_reads_expired_cache() -> None:
+    """A cache-only run cannot refetch, so an entry past its age limit must
+    still be served. Returning empty broke every quote refresh between the
+    ticker directory expiring and the next full build."""
+    import gzip
+    import os
+    import tempfile
+
+    from forty import config, edgar as real_edgar
+
+    url = "https://www.sec.gov/files/expired"
+    with tempfile.TemporaryDirectory() as tmp:
+        cache_was, config.CACHE = config.CACHE, Path(tmp)
+        try:
+            path = real_edgar._cache_path(url)
+            path.write_bytes(gzip.compress(b"old"))
+            os.utime(path, (0, 0))
+            body = real_edgar.fetch(url, max_age_days=7, cached_only=True)
+            assert body == b"old", body
+        finally:
+            config.CACHE = cache_was
+
+
 class _FakeEdgar:
     """Stands in for the module, so no network call is possible from a test."""
 

@@ -1,14 +1,14 @@
 # Forty
 
-**In 2021 the market paid 2.4 points of free cash flow margin for one point of
-revenue growth. Over the past two years it has paid 0.8. The Rule of 40 treats the two as equal — and
-averaged across seven years it is roughly right, which is exactly what makes it
-misleading.**
+**Across 2020-2021 the market paid 3.3 points of free cash flow margin for one
+point of revenue growth. Since 2024 it has paid 0.9. The Rule of 40 treats the
+two as equal — and across seven years it is roughly right, which is exactly what
+makes it misleading.**
 
 Twenty and twenty scores the same forty as forty and zero. That is an assertion
 about how software is priced, it is used in real investment committees, and it
 is testable. This repository tests it quarter by quarter, and the answer is not
-the one it was built to find: equal weighting is rejected in only 5 of 30
+the one it was built to find: equal weighting is rejected in only 6 of 29
 quarters, and the median price of growth is 1.2x a point of margin. The rule
 survives on average. It survives because the eras cancel.
 
@@ -176,7 +176,7 @@ cost to shareholders. The Rule of 40 is conventionally computed this way, so the
 model computes it this way to test the rule as used — but the FCF margins here are
 not the margins a cash-basis owner would experience.
 
-**Each quarter is fit on one quarter of data.** Roughly 200-400 companies, so the
+**Each quarter is fit on one quarter of data.** A median of about 80 companies, so the
 individual estimates are noisy and a single quarter's ratio should not be quoted
 on its own. The count of quarters rejecting equal weighting is the robust
 statistic, which is why it leads.
