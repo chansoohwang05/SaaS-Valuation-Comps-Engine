@@ -11,7 +11,7 @@ is testable. This repository tests it quarter by quarter. In the build of
 | Period | Growth coefficient | Margin coefficient | Growth / margin |
 |---|---:|---:|---:|
 | 2020-2021 | 2.50 | 0.31 | about 8 |
-| 2022-2023 | 1.80 | 2.12 | 0.8 |
+| 2022-2023 | 1.80 | 2.12 | 0.9 |
 | 2024-now | 3.08 | 2.47 | 1.2 |
 
 The Rule of 40 assumes the last column is 1. Read the 8 loosely: the margin
