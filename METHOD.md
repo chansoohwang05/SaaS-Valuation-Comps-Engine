@@ -47,7 +47,8 @@ not comparable at any multiple. Sixty percent is the conventional line.
 Screens are applied **per quarter**, not once at the end. A company that IPO'd in
 2021 is absent from the 2019 cross-sections; one acquired in 2022 is present up
 to its last filing and then gone; one that fell below the revenue floor drops out
-and can come back. Applying today's screen to history is how survivorship bias
+and can come back. **This is not yet true for departed companies:** candidates
+come from the SEC's current ticker list, so they are missing from every quarter. Applying today's screen to history is how survivorship bias
 gets in, and it is a large effect in a sector where a third of the 2021 cohort
 was taken private or delisted.
 

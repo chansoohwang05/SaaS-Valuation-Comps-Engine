@@ -1,16 +1,24 @@
 # Forty
 
-**Across 2020-2021 the market paid 3.3 points of free cash flow margin for one
-point of revenue growth. Since 2024 it has paid 0.9. The Rule of 40 treats the
-two as equal — and across seven years it is roughly right, which is exactly what
-makes it misleading.**
+**In 2020-2021 the market put a large weight on revenue growth and very little on
+free cash flow margin. From 2022 it has weighted the two far more evenly.**
 
 Twenty and twenty scores the same forty as forty and zero. That is an assertion
 about how software is priced, it is used in real investment committees, and it
-is testable. This repository tests it quarter by quarter, and the answer is not
-the one it was built to find: equal weighting is rejected in only 6 of 29
-quarters, and the median price of growth is 1.2x a point of margin. The rule
-survives on average. It survives because the eras cancel.
+is testable. This repository tests it quarter by quarter. In the build of
+2026-12-22:
+
+| Period | Growth coefficient | Margin coefficient | Growth / margin |
+|---|---:|---:|---:|
+| 2020-2021 | 2.50 | 0.31 | about 8 |
+| 2022-2023 | 1.80 | 2.12 | 0.8 |
+| 2024-now | 3.08 | 2.47 | 1.2 |
+
+The Rule of 40 assumes the last column is 1. Read the 8 loosely: the margin
+coefficient it divides by is close to zero, so a small change there moves it a
+lot. Equal weighting is rejected at the 5% level in 7 of 29 quarters. Whether the
+difference between periods is statistically significant has not been tested, and
+the sample leaves out companies that have since delisted (see Known limits).
 
 For every quarter in which at least forty US-listed software companies clear the
 revenue and gross-margin screens — in practice 2019 onward, as XBRL tagging
@@ -125,8 +133,8 @@ comparable is to condition on what drives them, which is a regression.
 **Eight hand-picked tickers is a preference, not a universe.** Any statistic
 computed on names chosen in 2026 inherits the knowledge of which ones survived.
 Here the universe is a rule — SEC SIC codes, a revenue floor, a gross-margin
-floor — applied to each quarter as it stood, so companies enter at IPO and leave
-at delisting the way they actually did.
+floor — applied to each quarter as it stood, so companies enter at IPO. The
+candidates come from today's listed filers, though: see Known limits.
 
 **A vendor's `ebitda` field is not comparable across software companies.** The
 old script computed EV/EBITDA for companies with negative EBITDA and printed
@@ -165,6 +173,11 @@ above back to this file so the README cannot disagree with the site.
 
 ## Known limits — read this one
 
+**Delisted companies are missing.** The universe starts from the SEC's list of
+currently listed companies, so firms that were acquired or delisted are absent
+from every past quarter too. This is survivorship bias, and it affects every
+figure here.
+
 **The model has three variables and the market has more.** A company above the
 line may be growing into it, may have a revenue mix the model cannot see, or may
 simply be expensive. The residual is a question worth asking about a company, not
@@ -178,8 +191,9 @@ not the margins a cash-basis owner would experience.
 
 **Each quarter is fit on one quarter of data.** A median of about 80 companies, so the
 individual estimates are noisy and a single quarter's ratio should not be quoted
-on its own. The count of quarters rejecting equal weighting is the robust
-statistic, which is why it leads.
+on its own. Neighbouring quarters also share most of their trailing-twelve-month
+data, so the count of quarters rejecting equal weighting is not a count of
+independent tests.
 
 **Coefficients are associations, not mechanisms.** That the market pays more per
 point of growth does not establish that growth causes the multiple. Both respond

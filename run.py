@@ -171,8 +171,8 @@ def main() -> int:
     print(f"Median R-squared:       {summary['median_r2']:.2f}")
     print(f"Equal weighting rejected in {rej} of {tested} quarters "
           f"({rej / tested:.0%})" if tested else "")
-    if summary["median_growth_margin_ratio"]:
-        print(f"Median price of growth: {summary['median_growth_margin_ratio']:.1f}x "
+    if summary["average_growth_margin_ratio"]:
+        print(f"Average price of growth: {summary['average_growth_margin_ratio']:.1f}x "
               "a point of margin")
     print()
     for era, v in summary["eras"].items():
