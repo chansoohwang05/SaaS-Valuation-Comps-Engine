@@ -112,7 +112,7 @@ Across **27 quarterly cross-sections** (2019-09-30 to 2026-12-31), a median of *
 | 2022-2023 (repricing) | 1.81 | 2.13 | 0.8x | 4.8x |
 | 2024-now | 3.17 | 2.50 | 1.3x | 4.1x |
 
-<sub>Generated from the build of 2027-01-01 by `tools/update_readme.py` — do not edit by hand.</sub>
+<sub>Generated from the build of 2027-01-02 by `tools/update_readme.py` — do not edit by hand.</sub>
 
 <!-- FINDINGS:END -->
 
